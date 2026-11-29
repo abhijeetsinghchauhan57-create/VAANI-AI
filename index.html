@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Vaani AI - Voice Translator</title>
+<link rel="manifest" href="/manifest.json" />
+<link rel="icon" href="/icon-192.png" />
+<meta name="theme-color" content="#0b2540" />
+<style>
+:root{--ink:#0b1f3a;--ink2:#14305a;--paper:#f3f5f9;--card:#fff;--mist:#dde3ec;--text:#16202e;--muted:#5b6878;--brass:#b8893a;--brass2:#e3c58a;--teal:#0e7c86;--crimson:#b3261e}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",Arial,sans-serif;background:linear-gradient(180deg,#eef1f7,var(--paper));color:var(--text);line-height:1.45}
+.app{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--paper);box-shadow:0 0 0 1px var(--mist)}
+.top{background:var(--ink);color:#fff;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid var(--brass)}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{width:38px;height:38px;border-radius:50%;background:var(--ink2);border:1.5px solid var(--brass);display:flex;align-items:center;justify-content:center}
+.word{font-family:Georgia,"Times New Roman",serif;font-size:1.3rem;letter-spacing:.02em;display:block;line-height:1.1}
+.word i{color:var(--brass2);font-weight:400}
+.brand small{display:block;opacity:.7;font-size:.76rem;margin-top:1px}
+.right{display:flex;align-items:center;gap:10px}
+.pill{border-radius:999px;padding:3px 10px;font-size:.72rem;font-weight:600}
+.pill.on{background:rgba(31,138,76,.9)}.pill.off{background:#e0a100;color:#1c1400}
+.iconbtn{width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(227,197,138,.7);background:transparent;color:var(--brass2);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.iconbtn:hover{background:rgba(255,255,255,.08)}
+.langbar{margin:14px 14px 0;background:var(--card);border:1px solid var(--mist);border-radius:14px;padding:8px 12px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(11,31,58,.05)}
+.langbar .lbl{font-family:Georgia,serif;font-size:1rem;color:var(--ink);white-space:nowrap}
+select{width:100%;min-height:42px;border:1px solid var(--mist);border-radius:10px;background:#fff;color:var(--text);font-size:.95rem;padding:0 8px}
+label{display:block;font-size:.78rem;font-weight:600;color:var(--muted);margin-bottom:4px}
+.banner{display:none;margin:10px 14px 0;border-radius:10px;padding:10px 12px;font-size:.9rem}
+.banner.show{display:block}
+.err{background:#fdecec;border:1px solid #f0b4b4;color:#8c1d1d}
+.warn{background:#fff6e0;border:1px solid #efce7a;color:#6b4700}
+.rem{background:#eaf2fb;border:1px solid #a7c5e6;color:#0d3b66}
+.rem button{margin-top:8px;min-height:36px;padding:0 14px;border:none;border-radius:8px;background:var(--ink);color:#fff;font-weight:600;cursor:pointer}
+.feed{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.empty{margin:auto;text-align:center;color:var(--muted);padding:18px;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:300px}
+.empty h2{font-family:Georgia,serif;font-weight:400;font-size:1.35rem;color:var(--ink)}
+.empty p{font-size:.92rem}
+.msg{max-width:90%;padding:10px 14px;box-shadow:0 2px 8px rgba(11,31,58,.06)}
+.msg .who{font-size:.75rem;font-weight:700;margin-bottom:3px}
+.msg .orig{font-size:.88rem;opacity:.8}
+.msg .tr{font-size:1.2rem;font-weight:600;word-break:break-word;margin-top:2px}
+.msg.other{align-self:flex-start;background:var(--card);border:1px solid var(--mist);border-left:4px solid var(--teal);border-radius:14px 14px 14px 4px}
+.msg.other .who{color:var(--teal)}
+.msg.me{align-self:flex-end;background:var(--ink);color:#fff;border-radius:14px 14px 4px 14px}
+.msg.me .who{color:var(--brass2)}
+.dock{padding:10px 14px;padding-bottom:max(16px,env(safe-area-inset-bottom));text-align:center;background:linear-gradient(180deg,rgba(243,245,249,0),var(--paper) 30%)}
+.chips{display:none;justify-content:center;gap:8px;margin-bottom:10px}
+.chips.show{display:flex}
+.chip{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--mist);background:#fff;color:var(--ink);font-weight:600;cursor:pointer}
+.chip.sel{background:var(--ink);color:#fff}
+.mic{width:92px;height:92px;border-radius:50%;border:none;background:var(--ink);color:var(--brass2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 0 5px rgba(184,137,58,.35),0 12px 26px rgba(11,31,58,.38);transition:background .2s}
+.mic.armed{background:var(--teal);color:#fff;animation:breathe 2.4s ease-in-out infinite}
+.mic.live{background:var(--crimson);color:#fff;animation:pulse 1.2s infinite}
+.mic:disabled{opacity:.55;cursor:not-allowed}
+@keyframes breathe{0%,100%{box-shadow:0 0 0 5px rgba(14,124,134,.28),0 12px 26px rgba(11,31,58,.3)}50%{box-shadow:0 0 0 12px rgba(14,124,134,.12),0 12px 26px rgba(11,31,58,.3)}}
+@keyframes pulse{0%{box-shadow:0 0 0 5px rgba(179,38,30,.4),0 12px 26px rgba(11,31,58,.3)}70%{box-shadow:0 0 0 18px rgba(179,38,30,0),0 12px 26px rgba(11,31,58,.3)}100%{box-shadow:0 0 0 5px rgba(179,38,30,0),0 12px 26px rgba(11,31,58,.3)}}
+.bars{height:18px;display:flex;align-items:flex-end;justify-content:center;gap:3px;margin-top:8px;opacity:0;transition:opacity .2s}
+.bars span{width:4px;height:100%;border-radius:2px;background:var(--crimson);transform:scaleY(.25);transform-origin:bottom}
+.mic.live + .bars{opacity:1}
+.mic.live + .bars span{animation:eq .8s ease-in-out infinite}
+.bars span:nth-child(2){animation-delay:.15s!important}.bars span:nth-child(3){animation-delay:.3s!important}.bars span:nth-child(4){animation-delay:.45s!important}.bars span:nth-child(5){animation-delay:.6s!important}
+@keyframes eq{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+#status{font-weight:600;color:var(--ink);margin-top:6px;min-height:22px}
+.link{background:none;border:none;color:var(--teal);font-weight:600;cursor:pointer;min-height:32px}
+.link:disabled{opacity:.4;cursor:not-allowed}
+.sheet{display:none;position:fixed;inset:0;background:rgba(11,31,58,.6);z-index:10;align-items:flex-end;justify-content:center}
+.sheet.show{display:flex}
+.sheet-in{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:18px 16px;padding-bottom:max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;border-top:3px solid var(--brass)}
+.sheet-in h2{font-family:Georgia,serif;font-weight:400;font-size:1.35rem;color:var(--ink)}
+.group{border:1px solid var(--mist);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:12px}
+.group h3{font-family:Georgia,serif;font-weight:400;font-size:1rem;color:var(--brass)}
+.sl{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+input[type=range]{width:100%;accent-color:var(--brass)}
+input[type=checkbox]{accent-color:var(--teal)}
+.btn{min-height:42px;border:1px solid var(--mist);border-radius:10px;background:#fff;color:var(--ink);font-weight:600;cursor:pointer}
+.btn.dark{background:var(--ink);color:#fff;border:none}
+.note{font-size:.8rem;color:var(--muted)}
+.meter{width:140px;height:5px;border-radius:3px;background:var(--mist);margin:8px auto 0;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--teal);transition:width .08s}
+#toast{min-height:18px;font-size:.82rem;color:var(--muted);margin-top:2px}
+pre.dbg{max-height:150px;overflow:auto;background:#0b1f3a;color:#cfe3ff;font-size:.72rem;padding:8px;border-radius:8px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="#e3c58a" aria-hidden="true"><rect x="3" y="9" width="3" height="6" rx="1.5"/><rect x="8" y="5" width="3" height="14" rx="1.5"/><rect x="13" y="7" width="3" height="10" rx="1.5"/><rect x="18" y="10" width="3" height="4" rx="1.5"/></svg></span>
+      <div><b class="word">Vaani <i>AI</i></b><small>Speak. Be understood.</small></div>
+    </div>
+    <div class="right">
+      <span id="net" class="pill on">Online</span>
+      <button id="openSettings" class="iconbtn" type="button" aria-label="Settings">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2" stroke-width="3.2" stroke-dasharray="3.6 3.6"/><circle cx="12" cy="12" r="6.6"/><circle cx="12" cy="12" r="2.6"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="langbar"><span class="lbl">I speak</span><select id="myLang" aria-label="My language"></select></section>
+
+  <div id="errorBanner" class="banner err" role="alert"></div>
+  <div id="infoBanner" class="banner warn" role="status"></div>
+  <div id="remBanner" class="banner rem" role="status"><span id="remText"></span><br /><button id="endSession" type="button">End session</button></div>
+
+  <section class="feed" id="feed">
+    <div class="empty" id="empty">
+      <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M8 14h30a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H22l-8 7v-7h-6a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4z" stroke="#0b1f3a" stroke-width="2.2" stroke-linejoin="round"/><path d="M26 40v4a4 4 0 0 0 4 4h12l8 7v-7h6a4 4 0 0 0 4-4V30a4 4 0 0 0-4-4h-6" stroke="#b8893a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <h2>Ready when you are</h2>
+      <p>Vaani listens by itself, detects each language, and translates whenever someone speaks. The first time, tap the microphone once and allow access.</p>
+    </div>
+  </section>
+
+  <footer class="dock">
+    <div id="chips" class="chips"><button id="chipOther" class="chip sel" type="button">Other person speaks</button><button id="chipMe" class="chip" type="button">I speak</button></div>
+    <button id="mic" class="mic" type="button" aria-label="Start or stop listening">
+      <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
+    </button>
+    <div class="bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="meter" title="Microphone level"><i id="meter"></i></div>
+    <div id="status">Tap the microphone to start</div>
+    <div id="toast"></div>
+    <button id="again" class="link" type="button" disabled>Speak again</button>
+  </footer>
+</div>
+
+<div id="sheet" class="sheet" role="dialog" aria-label="Settings">
+  <div class="sheet-in">
+    <h2>Settings</h2>
+    <div id="otherWrap" class="group" style="display:none"><h3>Manual mode</h3>
+      <div><label for="otherLang">Other person's language</label><select id="otherLang"></select></div>
+      <p class="note">Shown only when the auto-detect key is not set.</p></div>
+    <div class="group"><h3>Listening</h3>
+      <div class="sl">
+        <div><label for="pause">Wait after speech stops</label>
+          <select id="pause"><option value="1.5">1.5 seconds</option><option value="2">2 seconds</option><option value="2.5">2.5 seconds</option><option value="3">3 seconds</option><option value="4">4 seconds</option><option value="5">5 seconds</option></select></div>
+        <div><label for="idle">Mic off after silence</label>
+          <select id="idle"><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option><option value="0">Never</option></select></div>
+      </div>
+      <div><label for="sens">Microphone sensitivity</label><select id="sens"><option value="0.006">High (quiet voices)</option><option value="0.012">Normal</option><option value="0.025">Low (noisy room)</option></select></div>
+      <div><label for="remind">Remind me to stop listening after</label>
+        <select id="remind"><option value="0">Never</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option></select></div>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:.85rem;color:var(--text);font-weight:400"><input type="checkbox" id="auto" style="margin-top:3px" /><span>Start listening automatically when I open the app (after the microphone has been allowed once)</span></label>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:.85rem;color:var(--text);font-weight:400"><input type="checkbox" id="keep" style="margin-top:3px" /><span>Keep listening while the translation plays (use with earbuds, otherwise the phone may hear itself)</span></label>
+    </div>
+    <div class="group"><h3>Voice</h3>
+      <div class="sl">
+        <div><label for="rate">Speed <span id="rateV"></span></label><input id="rate" type="range" min="0.7" max="1.2" step="0.05" /></div>
+        <div><label for="pitch">Pitch <span id="pitchV"></span></label><input id="pitch" type="range" min="0.8" max="1.2" step="0.05" /></div>
+      </div>
+      <p class="note">Defaults give a normal, natural voice. Translations play through your current audio output, so connected earbuds are used automatically. Speed and pitch apply only when the device voice is used.</p>
+    </div>
+    <div class="group"><h3>Diagnostics</h3><pre id="dbg" class="dbg">Nothing yet.</pre><button id="copyDbg" class="btn" type="button">Copy log</button></div>
+    <button id="install" class="btn dark" type="button" style="display:none">Install app</button>
+    <div class="sl"><button id="endSession2" class="btn" type="button">End session</button><button id="clear" class="btn" type="button">Clear conversation</button></div>
+    <button id="closeSettings" class="btn dark" type="button">Done</button>
+  </div>
+</div>
+
+<script>
+// c = code, s = device voice code (a related voice for dialects, empty = no device voice), n = label, e = English name, g = group, x = needs auto-detect (not available in manual mode)
+const LANGS = [
+  {c:"hi",s:"hi-IN",n:"Hindi (हिन्दी)",e:"Hindi",g:1,x:0},
+  {c:"en",s:"en-IN",n:"English",e:"English",g:1,x:0},
+  {c:"bn",s:"bn-IN",n:"Bengali (বাংলা)",e:"Bengali",g:2,x:0},
+  {c:"gu",s:"gu-IN",n:"Gujarati (ગુજરાતી)",e:"Gujarati",g:2,x:0},
+  {c:"kn",s:"kn-IN",n:"Kannada (ಕನ್ನಡ)",e:"Kannada",g:2,x:0},
+  {c:"ml",s:"ml-IN",n:"Malayalam (മലയാളം)",e:"Malayalam",g:2,x:0},
+  {c:"mr",s:"mr-IN",n:"Marathi (मराठी)",e:"Marathi",g:2,x:0},
+  {c:"ta",s:"ta-IN",n:"Tamil (தமிழ்)",e:"Tamil",g:2,x:0},
+  {c:"te",s:"te-IN",n:"Telugu (తెలుగు)",e:"Telugu",g:2,x:0},
+  {c:"ur",s:"ur-IN",n:"Urdu (اردو)",e:"Urdu",g:2,x:0},
+  {c:"pa",s:"pa-IN",n:"Punjabi (ਪੰਜਾਬੀ)",e:"Punjabi",g:2,x:0},
+  {c:"ne",s:"ne-NP",n:"Nepali (नेपाली)",e:"Nepali",g:2,x:0},
+  {c:"or",s:"or-IN",n:"Odia (ଓଡ଼ିଆ)",e:"Odia",g:2,x:1},
+  {c:"as",s:"as-IN",n:"Assamese (অসমীয়া)",e:"Assamese",g:2,x:1},
+  {c:"kok",s:"hi-IN",n:"Konkani (कोंकणी)",e:"Konkani",g:2,x:1},
+  {c:"mai",s:"hi-IN",n:"Maithili (मैथिली)",e:"Maithili",g:2,x:1},
+  {c:"doi",s:"hi-IN",n:"Dogri (डोगरी)",e:"Dogri",g:2,x:1},
+  {c:"brx",s:"hi-IN",n:"Bodo (बड़ो)",e:"Bodo",g:2,x:1},
+  {c:"sat",s:"",n:"Santali (ᱥᱟᱱᱛᱟᱲᱤ)",e:"Santali",g:2,x:1},
+  {c:"ks",s:"ur-IN",n:"Kashmiri (کٲشُر)",e:"Kashmiri",g:2,x:1},
+  {c:"sd",s:"ur-IN",n:"Sindhi (سنڌي)",e:"Sindhi",g:2,x:1},
+  {c:"mni",s:"",n:"Manipuri / Meitei",e:"Manipuri (Meitei)",g:2,x:1},
+  {c:"sa",s:"hi-IN",n:"Sanskrit (संस्कृतम्)",e:"Sanskrit",g:2,x:1},
+  {c:"bho",s:"hi-IN",n:"Bhojpuri (भोजपुरी)",e:"Bhojpuri",g:3,x:1},
+  {c:"bfy",s:"hi-IN",n:"Bagheli (बघेली)",e:"Bagheli",g:3,x:1},
+  {c:"awa",s:"hi-IN",n:"Awadhi (अवधी)",e:"Awadhi",g:3,x:1},
+  {c:"hne",s:"hi-IN",n:"Chhattisgarhi (छत्तीसगढ़ी)",e:"Chhattisgarhi",g:3,x:1},
+  {c:"raj",s:"hi-IN",n:"Rajasthani / Marwari (राजस्थानी)",e:"Rajasthani (Marwari)",g:3,x:1},
+  {c:"bgc",s:"hi-IN",n:"Haryanvi (हरियाणवी)",e:"Haryanvi",g:3,x:1},
+  {c:"mag",s:"hi-IN",n:"Magahi (मगही)",e:"Magahi",g:3,x:1},
+  {c:"bns",s:"hi-IN",n:"Bundeli (बुंदेली)",e:"Bundeli",g:3,x:1},
+  {c:"mup",s:"hi-IN",n:"Malvi (मालवी)",e:"Malvi",g:3,x:1},
+  {c:"noe",s:"hi-IN",n:"Nimadi (निमाड़ी)",e:"Nimadi",g:3,x:1},
+  {c:"gbm",s:"hi-IN",n:"Garhwali (गढ़वाली)",e:"Garhwali",g:3,x:1},
+  {c:"kfy",s:"hi-IN",n:"Kumaoni (कुमाऊँनी)",e:"Kumaoni",g:3,x:1},
+  {c:"tcy",s:"kn-IN",n:"Tulu (ತುಳು)",e:"Tulu",g:3,x:1},
+  {c:"gon",s:"hi-IN",n:"Gondi (गोंडी)",e:"Gondi",g:3,x:1},
+  {c:"bhb",s:"hi-IN",n:"Bhili (भीली)",e:"Bhili",g:3,x:1},
+  {c:"lus",s:"",n:"Mizo",e:"Mizo",g:3,x:1},
+  {c:"kha",s:"",n:"Khasi",e:"Khasi",g:3,x:1},
+  {c:"grt",s:"",n:"Garo",e:"Garo",g:3,x:1},
+  {c:"zh-CN",s:"zh-CN",n:"Chinese",e:"Chinese",g:4,x:0},
+  {c:"es",s:"es-ES",n:"Spanish",e:"Spanish",g:4,x:0}
+];
+const GROUPS = {1:"Popular",2:"Indian languages (scheduled)",3:"Regional and local languages",4:"World"};
+const $ = (id) => document.getElementById(id);
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const myLang = $("myLang"), otherLang = $("otherLang"), mic = $("mic"), again = $("again");
+const store = {
+  get: function (k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+  set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+
+let mode = "browser", stopFn = null, busy = false, lastOther = null, lastSpoken = null;
+let sessionStart = 0, reminded = false, fbDir = "other";
+
+function find(code) { return LANGS.find(function (l) { return l.c === code; }); }
+function base(code) { return String(code || "").toLowerCase().split("-")[0]; }
+function findByName(n) { const k = String(n || "").toLowerCase(); return LANGS.find(function (l) { return l.e.toLowerCase() === k || l.e.toLowerCase().split(" (")[0] === k; }); }
+function findLoose(code) { return find(code) || LANGS.find(function (l) { return base(l.c) === base(code); }); }
+function fill(sel, withAuto, def, filter) {
+  if (withAuto) { const o = document.createElement("option"); o.value = "auto"; o.textContent = "Auto-detect"; sel.appendChild(o); }
+  const groups = {};
+  LANGS.forEach(function (l) {
+    if (filter && !filter(l)) return;
+    let g = groups[l.g];
+    if (!g) { g = document.createElement("optgroup"); g.label = GROUPS[l.g]; groups[l.g] = g; sel.appendChild(g); }
+    const o = document.createElement("option"); o.value = l.c; o.textContent = l.n; g.appendChild(o);
+  });
+  sel.value = def;
+}
+function showError(m) { const e = $("errorBanner"); e.textContent = m; e.classList.add("show"); }
+function hideError() { $("errorBanner").classList.remove("show"); }
+function setStatus(t) { $("status").textContent = t; }
+const dbgLines = [];
+function dbg(m) { dbgLines.push(new Date().toLocaleTimeString() + " " + m); if (dbgLines.length > 60) dbgLines.shift(); const p = $("dbg"); if (p) { p.textContent = dbgLines.join("\n"); p.scrollTop = p.scrollHeight; } console.log("[vaani]", m); }
+let toastTimer = null;
+function toast(m) { $("toast").textContent = m; clearTimeout(toastTimer); toastTimer = setTimeout(function () { $("toast").textContent = ""; }, 5000); }
+
+// ---------- Settings (all saved on the device) ----------
+{ const sm = store.get("vaani_my", "hi"); fill(myLang, false, find(sm) ? sm : "hi"); }
+{ const sv = store.get("vaani_other", "en"); fill(otherLang, false, find(sv) && !find(sv).x ? sv : "en", function (l) { return !l.x; }); }
+myLang.addEventListener("change", function () { store.set("vaani_my", myLang.value); });
+otherLang.addEventListener("change", function () { store.set("vaani_other", otherLang.value); });
+$("remind").value = store.get("vaani_remind", "10");
+$("remind").addEventListener("change", function () { store.set("vaani_remind", $("remind").value); });
+$("rate").value = store.get("vaani_rate", "0.95"); $("pitch").value = store.get("vaani_pitch", "1");
+function syncSliders() { $("rateV").textContent = $("rate").value; $("pitchV").textContent = Number($("pitch").value).toFixed(2); }
+$("rate").addEventListener("input", function () { store.set("vaani_rate", $("rate").value); syncSliders(); });
+$("pitch").addEventListener("input", function () { store.set("vaani_pitch", $("pitch").value); syncSliders(); });
+syncSliders();
+$("pause").value = store.get("vaani_pause", "2.5"); $("idle").value = store.get("vaani_idle", "120"); $("keep").checked = store.get("vaani_keep", "0") === "1";
+$("pause").addEventListener("change", function () { store.set("vaani_pause", $("pause").value); });
+$("idle").addEventListener("change", function () { store.set("vaani_idle", $("idle").value); });
+$("keep").addEventListener("change", function () { store.set("vaani_keep", $("keep").checked ? "1" : "0"); });
+$("auto").checked = store.get("vaani_auto", "1") === "1";
+$("auto").addEventListener("change", function () { store.set("vaani_auto", $("auto").checked ? "1" : "0"); });
+$("sens").value = store.get("vaani_sens", "0.012");
+$("sens").addEventListener("change", function () { store.set("vaani_sens", $("sens").value); });
+$("copyDbg").addEventListener("click", function () { try { navigator.clipboard.writeText(dbgLines.join("\n")); toast("Log copied."); } catch (e) {} });
+$("openSettings").addEventListener("click", function () { $("sheet").classList.add("show"); });
+$("closeSettings").addEventListener("click", function () { $("sheet").classList.remove("show"); });
+
+// ---------- Install as an app ----------
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); installEvt = e; $("install").style.display = ""; });
+$("install").addEventListener("click", function () { if (installEvt) { installEvt.prompt(); installEvt = null; $("install").style.display = "none"; } });
+
+// ---------- Mode: auto-detect when the server has a key, else manual ----------
+function setMode(hasKey) {
+  mode = hasKey ? "gemini" : "browser";
+  if (!hasKey) {
+    $("chips").classList.add("show");
+    $("otherWrap").style.display = "";
+    const b = $("infoBanner");
+    b.textContent = "Auto-detect key not set, so the app is in manual mode. Open Settings to choose the other person's language, and use the buttons below to say who is speaking.";
+    b.classList.add("show");
+    if (!SR) showError("Speech input is not supported here. Please use Google Chrome.");
+  }
+}
+fetch("/api/status").then(function (r) { return r.json(); }).then(function (s) { setMode(!!s.hasKey); if (s.hasKey) autoStart(); }).catch(function () { setMode(false); });
+$("chipOther").addEventListener("click", function () { fbDir = "other"; $("chipOther").classList.add("sel"); $("chipMe").classList.remove("sel"); });
+$("chipMe").addEventListener("click", function () { fbDir = "me"; $("chipMe").classList.add("sel"); $("chipOther").classList.remove("sel"); });
+
+// ---------- Feed ----------
+function addMsg(kind, label, orig, tr) {
+  $("empty").style.display = "none";
+  const d = document.createElement("div"); d.className = "msg " + kind;
+  const w = document.createElement("div"); w.className = "who"; w.textContent = label;
+  const o = document.createElement("div"); o.className = "orig"; o.textContent = orig;
+  const t = document.createElement("div"); t.className = "tr"; t.textContent = tr;
+  d.appendChild(w); d.appendChild(o); d.appendChild(t);
+  $("feed").appendChild(d); $("feed").scrollTop = $("feed").scrollHeight;
+}
+
+// ---------- Voice output ----------
+function pickVoice(code) {
+  const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+  const same = voices.filter(function (v) { return base(v.lang.replace("_", "-")) === base(code); });
+  if (!same.length) return null;
+  const exact = same.filter(function (v) { return v.lang.replace("_", "-").toLowerCase() === code.toLowerCase(); });
+  const pool = exact.length ? exact : same;
+  return pool.find(function (v) { return /google|natural|online|neural/i.test(v.name); }) || pool[0];
+}
+function speak(text, code) {
+  if (!text || !("speechSynthesis" in window)) return;
+  lastSpoken = { text: text, s: code }; again.disabled = false;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text); u.lang = code;
+  const v = pickVoice(code);
+  if (v) { u.voice = v; u.lang = v.lang; } else showError("Could not play a voice for this language, so the translation is shown as text only.");
+  u.rate = parseFloat($("rate").value); u.pitch = parseFloat($("pitch").value);
+  window.speechSynthesis.speak(u);
+}
+// Natural voice from the server (works for languages the device has no voice for)
+let playCtx = null, curSrc = null, lastBuffer = null, speakId = 0;
+function unlockAudio() {
+  try {
+    if (!playCtx) playCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (playCtx.state === "suspended") playCtx.resume();
+  } catch (e) {}
+}
+function stopPlayback() { try { if (curSrc) curSrc.stop(); } catch (e) {} curSrc = null; }
+function playBuffer(buf) {
+  unlockAudio(); stopPlayback();
+  const s = playCtx.createBufferSource(); s.buffer = buf; s.connect(playCtx.destination);
+  s.onended = function () { if (curSrc === s) curSrc = null; };
+  curSrc = s; s.start();
+}
+async function fetchVoice(text, langName, langCode) {
+  const ctl = new AbortController(); setTimeout(function () { ctl.abort(); }, 25000);
+  const res = await fetch("/api/speak", { signal: ctl.signal, method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text, languageName: langName || "", languageCode: langCode || "" }) });
+  if (!res.ok) throw new Error("tts");
+  const d = await res.json();
+  const bin = atob(d.audio), n = bin.length >> 1, f = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8);
+    if (v >= 32768) v -= 65536;
+    f[i] = v / 32768;
+  }
+  unlockAudio();
+  const buf = playCtx.createBuffer(1, n, 24000); buf.copyToChannel(f, 0);
+  return buf;
+}
+async function speakSmart(text, code) {
+  const id = ++speakId;
+  lastSpoken = { text: text, s: code }; lastBuffer = null; again.disabled = false;
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  if (mode === "gemini" && navigator.onLine) {
+    setStatus("Speaking...");
+    try {
+      const buf = await fetchVoice(text);
+      if (id !== speakId) return;
+      lastBuffer = buf; playBuffer(buf); setStatus("Tap to speak"); return;
+    } catch (e) { if (id !== speakId) return; }
+  }
+  setStatus("Tap to speak");
+  speak(text, code);
+}
+again.addEventListener("click", function () {
+  if (lastBuffer) playBuffer(lastBuffer);
+  else if (lastSpoken) speak(lastSpoken.text, lastSpoken.s);
+});
+
+// ---------- Live listening: keeps the mic open, cuts speech into segments at natural pauses ----------
+// <segmenter>
+function makeSegmenter(cfg, emit, setState) {
+  let floor = 0, n = 0, pre = [], seg = null, lastVoice = 0, segStart = 0, run = 0;
+  return function feed(d, rms, now, muted) {
+    if (n < 4) { floor = (floor * n + rms) / (n + 1); n++; return; }   // learn room noise first
+    if (muted) { pre = []; run = 0; if (!seg) return; }
+    const limit = Math.max(cfg.minRms ? cfg.minRms() : 0.015, floor * 3);
+    const voiced = !muted && rms > limit;
+    if (!seg) {
+      if (!voiced) floor = floor * 0.97 + rms * 0.03;                  // adapt to room noise
+      pre.push(d); if (pre.length > 3) pre.shift();                    // keep 3 chunks so the first word is not lost
+      run = voiced ? run + 1 : 0;
+      if (run >= 2) { seg = pre.slice(); pre = []; segStart = now; lastVoice = now; run = 0; setState("speech"); }
+      return;
+    }
+    if (!muted) seg.push(d);
+    if (voiced) lastVoice = now;
+    const gap = now - lastVoice, len = now - segStart;
+    // end of a thought: pause is long enough, or a long speech reached a short gap, or the hard limit
+    if (gap >= cfg.pauseMs() || (len >= 20000 && gap >= 400) || len >= 28000) {
+      const drop = (gap >= cfg.pauseMs() && cfg.chunkMs) ? Math.max(0, Math.floor((gap - 500) / cfg.chunkMs())) : 0;   // send less silence = faster
+      const out = (drop > 0 && drop < seg.length) ? seg.slice(0, seg.length - drop) : seg, spoken = lastVoice - segStart;
+      seg = null; pre = []; run = 0; setState("wait");
+      if (spoken >= 400) emit(out);                                    // ignore tiny noises
+    }
+  };
+}
+// </segmenter>
+
+function encodeWavB64(chunks, rate) {
+  let total = 0; chunks.forEach(function (c) { total += c.length; });
+  const all = new Float32Array(total); let p = 0;
+  chunks.forEach(function (c) { all.set(c, p); p += c.length; });
+  const ratio = rate / 16000, n = Math.floor(all.length / ratio);
+  if (n < 8000) return Promise.resolve("");
+  const pcm = new DataView(new ArrayBuffer(44 + n * 2));
+  const w = function (o, s) { for (let i = 0; i < s.length; i++) pcm.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); pcm.setUint32(4, 36 + n * 2, true); w(8, "WAVEfmt "); pcm.setUint32(16, 16, true);
+  pcm.setUint16(20, 1, true); pcm.setUint16(22, 1, true); pcm.setUint32(24, 16000, true);
+  pcm.setUint32(28, 32000, true); pcm.setUint16(32, 2, true); pcm.setUint16(34, 16, true);
+  w(36, "data"); pcm.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) {
+    let s = 0; const a = Math.floor(i * ratio), b = Math.max(a + 1, Math.floor((i + 1) * ratio));
+    for (let k = a; k < b && k < all.length; k++) s += all[k];
+    s = Math.max(-1, Math.min(1, s / (b - a)));
+    pcm.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  }
+  return new Promise(function (ok) {
+    const r = new FileReader();
+    r.onloadend = function () { ok(String(r.result).split(",")[1]); };
+    r.readAsDataURL(new Blob([pcm], { type: "audio/wav" }));
+  });
+}
+
+let live = null, speechActive = false, playing = false, procCount = 0, lastActivity = 0;
+let apiQueue = Promise.resolve(), playQueue = Promise.resolve();
+
+function refreshStatus() {
+  mic.classList.toggle("live", !!live && speechActive);
+  mic.classList.toggle("armed", !!live && !speechActive);
+  if (!live && procCount === 0) { setStatus("Tap the microphone to start"); return; }
+  if (speechActive) setStatus("Hearing speech...");
+  else if (procCount > 0) setStatus("Translating... (still listening)");
+  else setStatus("Listening... speak any time");
+}
+
+async function startLive(auto) {
+  hideError(); track(!!auto);
+  if (!navigator.onLine) { showError("Auto-detect needs internet."); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+  catch (e) { if (!auto) showError("Microphone permission denied. Please allow microphone access."); return; }
+  const c = new (window.AudioContext || window.webkitAudioContext)();
+  try { await c.resume(); } catch (e) {}
+  const src = c.createMediaStreamSource(stream);
+  const proc = c.createScriptProcessor(4096, 1, 1);
+  const rate = c.sampleRate;
+  const feed = makeSegmenter(
+    { pauseMs: function () { return parseFloat($("pause").value) * 1000; }, minRms: function () { return parseFloat($("sens").value); }, chunkMs: function () { return 4096 / rate * 1000; } },
+    function (chunks) { apiQueue = apiQueue.then(function () { return handleSegment(chunks, rate); }); },
+    function (st) { speechActive = st === "speech"; lastActivity = Date.now(); dbg(st === "speech" ? "speech started" : "speech ended"); refreshStatus(); }
+  );
+  proc.onaudioprocess = function (e) {
+    const d = new Float32Array(e.inputBuffer.getChannelData(0));
+    let s = 0; for (let i = 0; i < d.length; i++) s += d[i] * d[i];
+    const rms = Math.sqrt(s / d.length);
+    $("meter").style.width = Math.min(100, Math.round(Math.sqrt(rms) * 220)) + "%";
+    feed(d, rms, Date.now(), playing && !$("keep").checked);
+  };
+  src.connect(proc); proc.connect(c.destination);
+  live = { stream: stream, ctx: c, proc: proc, src: src };
+  lastActivity = Date.now(); refreshStatus(); dbg("listening started, audio " + c.state + ", " + Math.round(rate) + " Hz");
+  if (c.state !== "running") armGesture(c);
+}
+
+// Browsers may keep audio paused until the first touch or click on the page
+let justResumed = 0;
+function armGesture(c) {
+  setStatus("Tap anywhere to start listening");
+  const evs = ["pointerdown", "keydown", "touchstart"];
+  const go = function () {
+    evs.forEach(function (ev) { document.removeEventListener(ev, go, true); });
+    justResumed = Date.now();
+    try { c.resume(); } catch (e) {}
+    unlockAudio(); refreshStatus();
+  };
+  evs.forEach(function (ev) { document.addEventListener(ev, go, true); });
+}
+
+// Automatic start: only when the microphone was already allowed, so there is no surprise permission prompt
+async function autoStart() {
+  if (store.get("vaani_auto", "1") !== "1" || live) return;
+  try {
+    if (!navigator.permissions || !navigator.permissions.query) return;
+    const p = await navigator.permissions.query({ name: "microphone" });
+    if (p.state === "granted") await startLive(true);
+  } catch (e) {}
+}
+
+function stopLive(msg) {
+  if (!live) return;
+  try { live.proc.disconnect(); live.src.disconnect(); } catch (e) {}
+  live.stream.getTracks().forEach(function (t) { t.stop(); });
+  try { live.ctx.close(); } catch (e) {}
+  live = null; speechActive = false; $("meter").style.width = "0%"; refreshStatus();
+  if (msg) setStatus(msg);
+}
+
+async function handleSegment(chunks, rate) {
+  procCount++; refreshStatus();
+  try {
+    const wav = await encodeWavB64(chunks, rate);
+    if (!wav) { dbg("segment too short, skipped"); return; }
+    const mine = find(myLang.value);
+    const t0 = Date.now();
+    dbg("sending about " + Math.round(wav.length / 1365) + " KB of audio");
+    const r = await callApi(wav, mine, lastOther);
+    dbg("reply in " + (Date.now() - t0) + " ms: " + (r.speech ? r.language_name + " -> " + r.translated_to_name : "no clear speech"));
+    if (!r.speech || !r.translation) { toast("Did not catch clear speech. Please try again."); return; }
+    const spoken = findLoose(r.language_code) || findByName(r.language_name);
+    const isMe = base(r.language_code) === base(mine.c) || String(r.language_name || "").toLowerCase() === mine.e.toLowerCase();
+    const srcName = spoken ? spoken.e : (r.language_name || "Unknown");
+    if (!isMe) { lastOther = spoken || { c: r.language_code, e: srcName, s: r.language_code || "en" }; }
+    const tgt = findLoose(r.translated_to_code) || findByName(r.translated_to_name);
+    addMsg(isMe ? "me" : "other", isMe ? "You (" + srcName + ")" : "Other person (" + srcName + ")", r.transcript, r.translation);
+    lastActivity = Date.now();
+    const code = tgt ? tgt.s : (r.translated_to_code || "en");
+    lastSpoken = { text: r.translation, s: code }; again.disabled = false;
+    playQueue = playQueue.then(function () { return playJob(r.translation, code, tgt ? tgt.e : r.translated_to_name, tgt ? tgt.c : r.translated_to_code); });
+  } catch (e) { dbg("error: " + (e.message || e)); showError(e.message || "Something went wrong."); }
+  finally { procCount--; refreshStatus(); }
+}
+
+async function waitQuiet() {                                           // speak translations in the gaps, not over the speaker
+  if ($("keep").checked) return;
+  const t0 = Date.now();
+  while (speechActive && Date.now() - t0 < 20000) await new Promise(function (r) { setTimeout(r, 200); });
+}
+function playBufferAsync(buf) {
+  return new Promise(function (res) {
+    unlockAudio(); stopPlayback();
+    const s = playCtx.createBufferSource(); s.buffer = buf; s.connect(playCtx.destination);
+    s.onended = function () { if (curSrc === s) curSrc = null; res(); };
+    curSrc = s; s.start();
+  });
+}
+function speakDeviceAsync(text, code) {
+  return new Promise(function (res) {
+    if (!("speechSynthesis" in window)) { res(); return; }
+    const v = pickVoice(code);
+    if (!v) { showError("Could not play a voice for this language, so the translation is shown as text only."); res(); return; }
+    const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang;
+    u.rate = parseFloat($("rate").value); u.pitch = parseFloat($("pitch").value);
+    u.onend = res; u.onerror = res; window.speechSynthesis.speak(u);
+  });
+}
+async function playJob(text, code, langName, langCode) {
+  let buf = null;
+  try { buf = await fetchVoice(text, langName, langCode); } catch (e) { dbg("natural voice failed, using device voice"); }
+  await waitQuiet();
+  playing = true;
+  try {
+    if (buf) { lastBuffer = buf; await playBufferAsync(buf); }
+    else await speakDeviceAsync(text, code);
+  } finally { playing = false; lastActivity = Date.now(); }
+}
+
+setInterval(function () {                                              // turn the mic off after long silence
+  if (!live) return;
+  const idle = parseInt($("idle").value, 10) * 1000;
+  if (idle && !speechActive && procCount === 0 && !playing && Date.now() - lastActivity > idle) stopLive("Microphone turned off after silence. Tap to start again.");
+}, 5000);
+
+// ---------- Backend call ----------
+async function callApi(wav, my, other) {
+  const ctl = new AbortController(); const timer = setTimeout(function () { ctl.abort(); }, 35000);
+  let res;
+  try {
+    res = await fetch("/api/translate-audio", {
+      method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ audio: wav, my: my.e, myCode: my.c, other: other ? other.e : "", otherCode: other ? other.c : "" })
+    });
+  } catch (e) { throw new Error(e.name === "AbortError" ? "The translation is taking too long. Check the internet and try again." : "Cannot reach the Vaani server. Is Docker running?"); }
+  finally { clearTimeout(timer); }
+  const data = await res.json().catch(function () { return {}; });
+  if (!res.ok) {
+    dbg("server error " + res.status + " " + JSON.stringify(data).slice(0, 220));
+    if (data.error === "key_not_set") throw new Error("Auto-detect key not set.");
+    if (data.error === "timeout") throw new Error("Gemini took too long. Please try again.");
+    if (data.error === "network") throw new Error("The server cannot reach Google. Check the internet or VPN, then restart Docker.");
+    if (data.status === 401 || data.status === 403) throw new Error("The API key was rejected. Check GEMINI_API_KEY in .env and restart Docker.");
+    if (data.status === 400) throw new Error("Gemini rejected the request (400). Open http://localhost:8080/api/selftest to see why.");
+    if (data.status === 404) throw new Error("Model name not found. Set GEMINI_MODEL in .env.");
+    if (data.status === 429) throw new Error("Free usage limit reached. Wait a minute and try again.");
+    throw new Error("The translation service failed. Open http://localhost:8080/api/selftest to check the key and model.");
+  }
+  return data;
+}
+
+// ---------- Browser fallback (no key) ----------
+function norm(t) { return t.replace(/[।.,?!]/g, "").replace(/\s+/g, " ").trim().toLowerCase(); }
+async function freeTranslate(text, from, to) {
+  const key = from + ">" + to + "|" + norm(text);
+  let cache = {}; try { cache = JSON.parse(store.get("vaani_cache", "{}")); } catch (e) {}
+  if (cache[key]) return cache[key];
+  if (!navigator.onLine) throw new Error("You are offline. New sentences need internet; saved ones still work.");
+  const r = await fetch("https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) + "&langpair=" + encodeURIComponent(from + "|" + to));
+  const d = await r.json();
+  const out = d && d.responseData && d.responseData.translatedText ? d.responseData.translatedText.trim() : "";
+  if (d.responseStatus !== 200 || !out) throw new Error("Translation service busy. Please try again.");
+  cache[key] = out; store.set("vaani_cache", JSON.stringify(cache));
+  return out;
+}
+
+// ---------- One-tap flow ----------
+function setLive(on) { mic.classList.toggle("live", on); }
+function track(skipAsk) {
+  if (!sessionStart) { sessionStart = Date.now(); reminded = false; }
+  if (!skipAsk && "Notification" in window && Notification.permission === "default") Notification.requestPermission();
+}
+
+async function onMic() {
+  if (mode === "gemini") { unlockAudio(); if (live && Date.now() - justResumed < 700) return; if (live) stopLive("Stopped. Tap to start again."); else await startLive(); return; }
+  if (stopFn) { stopFn(); return; }                 // tap again = stop now
+  if (busy) return;
+  hideError(); track(); unlockAudio(); speakId++; stopPlayback();
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  const mine = find(myLang.value);
+  const picked = mode === "gemini" ? null : find(otherLang.value);
+  const other = picked || lastOther;
+
+  // Fallback without a key: browser speech recognition + free translation
+  if (!SR) { showError("Please use Google Chrome."); return; }
+  if (!navigator.onLine) { showError("Speech recognition needs internet."); return; }
+  if (!picked) { showError("Choose the other person's language."); return; }
+  const src = fbDir === "other" ? picked : mine, tgt = fbDir === "other" ? mine : picked;
+  if (src.x || tgt.x) { showError("Manual mode supports only the main languages. Regional languages need auto-detect (Gemini key)."); return; }
+  if (src.c === tgt.c) { showError("Please choose two different languages."); return; }
+  const rec = new SR(); rec.lang = src.s; rec.interimResults = false; rec.maxAlternatives = 1;
+  let heardText = "";
+  rec.onstart = function () { setLive(true); setStatus("Listening in " + src.e + "..."); };
+  rec.onresult = function (e) { heardText = e.results[0][0].transcript.trim(); };
+  rec.onerror = function (e) {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") showError("Microphone permission denied. Please allow microphone access.");
+    else if (e.error === "no-speech") showError("No speech heard. Please try again.");
+    else if (e.error !== "aborted") showError("Could not capture speech. Please try again.");
+  };
+  rec.onend = async function () {
+    stopFn = null; setLive(false);
+    if (heardText) {
+      busy = true; setStatus("Translating...");
+      try {
+        const out = await freeTranslate(heardText, src.c, tgt.c);
+        addMsg(fbDir === "other" ? "other" : "me", fbDir === "other" ? "Other person (" + src.e + ")" : "You (" + src.e + ")", heardText, out);
+        speak(out, tgt.s);
+      } catch (e) { showError(e.message); }
+      busy = false;
+    }
+    setStatus("Tap to speak");
+  };
+  stopFn = function () { rec.stop(); };
+  try { rec.start(); } catch (e) { stopFn = null; showError("Microphone is busy. Please try again."); }
+}
+mic.addEventListener("click", onMic);
+
+// ---------- Session reminder (set in Settings; works while the app is open) ----------
+function endSession() { if (live) stopLive("Session ended."); sessionStart = 0; reminded = false; $("remBanner").classList.remove("show"); setStatus("Session ended."); $("sheet").classList.remove("show"); }
+$("endSession").addEventListener("click", endSession);
+$("endSession2").addEventListener("click", endSession);
+setInterval(function () {
+  const mins = parseInt($("remind").value, 10);
+  if (!mins || !sessionStart || reminded) return;
+  if (Date.now() - sessionStart >= mins * 60000) {
+    reminded = true;
+    const msg = "Vaani AI has been in use for " + mins + " minutes. Tap End session when you no longer need it.";
+    $("remText").textContent = msg; $("remBanner").classList.add("show");
+    if ("Notification" in window && Notification.permission === "granted") { try { new Notification("Vaani AI", { body: msg }); } catch (e) {} }
+  }
+}, 15000);
+
+$("clear").addEventListener("click", function () {
+  if (stopFn) stopFn();
+  speakId++; stopPlayback();
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  $("feed").querySelectorAll(".msg").forEach(function (m) { m.remove(); });
+  $("empty").style.display = ""; hideError(); lastSpoken = null; lastOther = null; again.disabled = true; setStatus("Tap to speak");
+  $("sheet").classList.remove("show");
+});
+
+// ---------- Online badge and offline page ----------
+function updateNet() { const on = navigator.onLine; $("net").textContent = on ? "Online" : "Offline"; $("net").className = "pill " + (on ? "on" : "off"); }
+window.addEventListener("online", updateNet); window.addEventListener("offline", updateNet); updateNet();
+if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });
+</script>
+</body>
+</html>
